@@ -1,0 +1,129 @@
+{
+  "name": "AI Customer Support Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer-support",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook - New Message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 300],
+      "webhookId": "customer-support-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/tickets/process",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-token",
+              "value": "={{ $env.N8N_SECRET_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "customerName", "value": "={{ $json.body.customerName }}" },
+            { "name": "customerEmail", "value": "={{ $json.body.customerEmail }}" },
+            { "name": "message", "value": "={{ $json.body.message }}" },
+            { "name": "source", "value": "={{ $json.body.source }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2",
+      "name": "Call Backend API (AI Processing)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ticket.priority }}",
+              "rightValue": "Critical",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "3",
+      "name": "IF Priority = Critical/High",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "support@yourcompany.com",
+        "toEmail": "={{ $json.ticket.customerEmail }}",
+        "subject": "Re: Your Support Request",
+        "text": "={{ $json.ticket.aiGeneratedReply }}",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Send Auto-Reply Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [980, 420]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "text": "🚨 URGENT Ticket Alert!\nCustomer: {{ $json.ticket.customerName }}\nCategory: {{ $json.ticket.category }}\nMessage: {{ $json.ticket.originalMessage }}",
+        "options": {}
+      },
+      "id": "5",
+      "name": "Slack Alert - Urgent Ticket",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [980, 180]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"message\": \"Ticket received and processed\" } }}"
+      },
+      "id": "6",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1220, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - New Message": {
+      "main": [[{ "node": "Call Backend API (AI Processing)", "type": "main", "index": 0 }]]
+    },
+    "Call Backend API (AI Processing)": {
+      "main": [[{ "node": "IF Priority = Critical/High", "type": "main", "index": 0 }]]
+    },
+    "IF Priority = Critical/High": {
+      "main": [
+        [{ "node": "Slack Alert - Urgent Ticket", "type": "main", "index": 0 }],
+        [{ "node": "Send Auto-Reply Email", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send Auto-Reply Email": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    },
+    "Slack Alert - Urgent Ticket": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

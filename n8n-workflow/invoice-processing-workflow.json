@@ -1,0 +1,132 @@
+{
+  "name": "AI Invoice Processing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-invoice",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook - New Invoice",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 300],
+      "webhookId": "new-invoice-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/invoices/process",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-token",
+              "value": "={{ $env.N8N_SECRET_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "vendorName", "value": "={{ $json.body.vendorName }}" },
+            { "name": "invoiceNumber", "value": "={{ $json.body.invoiceNumber }}" },
+            { "name": "invoiceDate", "value": "={{ $json.body.invoiceDate }}" },
+            { "name": "amount", "value": "={{ $json.body.amount }}" },
+            { "name": "currency", "value": "={{ $json.body.currency }}" },
+            { "name": "items", "value": "={{ $json.body.items }}" },
+            { "name": "source", "value": "={{ $json.body.source }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2",
+      "name": "Call Backend API (AI Invoice Review)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.invoice.approvalRecommendation }}",
+              "rightValue": "Auto-approve",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "3",
+      "name": "IF Auto-approve",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "finance@yourcompany.com",
+        "toEmail": "={{ $json.invoice.vendorEmail || 'vendor@example.com' }}",
+        "subject": "Invoice {{ $json.invoice.invoiceNumber }} Approved",
+        "text": "Hi,\n\nYour invoice #{{ $json.invoice.invoiceNumber }} for {{ $json.invoice.amount }} {{ $json.invoice.currency }} has been approved and added to the payment queue.\n\nThanks,\nFinance Team",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Send Approval Email (Vendor) + Payment Queue",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [980, 180]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "text": "⚠️ Invoice Needs Attention\nVendor: {{ $json.invoice.vendorName }}\nInvoice #: {{ $json.invoice.invoiceNumber }}\nAmount: {{ $json.invoice.amount }} {{ $json.invoice.currency }}\nRecommendation: {{ $json.invoice.approvalRecommendation }}\nAnomaly: {{ $json.invoice.isAnomaly }} - {{ $json.invoice.anomalyReason }}\nReason: {{ $json.invoice.aiSummary }}",
+        "options": {}
+      },
+      "id": "5",
+      "name": "Slack Alert - Finance Team (Review/Reject)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [980, 420]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"message\": \"Invoice received and processed\" } }}"
+      },
+      "id": "6",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1220, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - New Invoice": {
+      "main": [[{ "node": "Call Backend API (AI Invoice Review)", "type": "main", "index": 0 }]]
+    },
+    "Call Backend API (AI Invoice Review)": {
+      "main": [[{ "node": "IF Auto-approve", "type": "main", "index": 0 }]]
+    },
+    "IF Auto-approve": {
+      "main": [
+        [{ "node": "Send Approval Email (Vendor) + Payment Queue", "type": "main", "index": 0 }],
+        [{ "node": "Slack Alert - Finance Team (Review/Reject)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send Approval Email (Vendor) + Payment Queue": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    },
+    "Slack Alert - Finance Team (Review/Reject)": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

@@ -1,0 +1,131 @@
+{
+  "name": "AI Lead Qualification & Mini-CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook - New Lead Form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 300],
+      "webhookId": "new-lead-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/leads/process",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-token",
+              "value": "={{ $env.N8N_SECRET_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "name", "value": "={{ $json.body.name }}" },
+            { "name": "email", "value": "={{ $json.body.email }}" },
+            { "name": "company", "value": "={{ $json.body.company }}" },
+            { "name": "phone", "value": "={{ $json.body.phone }}" },
+            { "name": "message", "value": "={{ $json.body.message }}" },
+            { "name": "source", "value": "={{ $json.body.source }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2",
+      "name": "Call Backend API (AI Lead Scoring)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.lead.leadCategory }}",
+              "rightValue": "Hot",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "3",
+      "name": "IF Lead = Hot",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "text": "🔥 HOT LEAD Alert!\nName: {{ $json.lead.name }}\nCompany: {{ $json.lead.company }}\nEmail: {{ $json.lead.email }}\nIntent Score: {{ $json.lead.buyingIntentScore }}/100\nSummary: {{ $json.lead.aiSummary }}\nNext Step: {{ $json.lead.suggestedNextStep }}",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Slack Alert - Hot Lead (Sales Team)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [980, 180]
+    },
+    {
+      "parameters": {
+        "fromEmail": "hello@yourcompany.com",
+        "toEmail": "={{ $json.lead.email }}",
+        "subject": "Thanks for reaching out, {{ $json.lead.name }}!",
+        "text": "Hi {{ $json.lead.name }},\n\nThanks for your interest! We've received your requirement and someone from our team will review it shortly.\n\nIn the meantime, feel free to check out our resources.\n\nBest,\nThe Team",
+        "options": {}
+      },
+      "id": "5",
+      "name": "Send Nurture Email (Warm/Cold)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [980, 420]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"message\": \"Lead received and processed\" } }}"
+      },
+      "id": "6",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1220, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - New Lead Form": {
+      "main": [[{ "node": "Call Backend API (AI Lead Scoring)", "type": "main", "index": 0 }]]
+    },
+    "Call Backend API (AI Lead Scoring)": {
+      "main": [[{ "node": "IF Lead = Hot", "type": "main", "index": 0 }]]
+    },
+    "IF Lead = Hot": {
+      "main": [
+        [{ "node": "Slack Alert - Hot Lead (Sales Team)", "type": "main", "index": 0 }],
+        [{ "node": "Send Nurture Email (Warm/Cold)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Slack Alert - Hot Lead (Sales Team)": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    },
+    "Send Nurture Email (Warm/Cold)": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

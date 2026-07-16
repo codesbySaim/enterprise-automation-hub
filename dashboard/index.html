@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enterprise Operations Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void:#0A0D13;
+    --bg-surface:#12161F;
+    --bg-raised:#1A2029;
+    --border-hair:#242B38;
+    --text-primary:#E7EAF0;
+    --text-muted:#7C8598;
+    --text-faint:#4B5266;
+    --accent-support:#F2A93B;
+    --accent-support-dim:#4A3D22;
+    --accent-leads:#A78BFA;
+    --accent-leads-dim:#332C4D;
+    --accent-invoices:#34D8AE;
+    --accent-invoices-dim:#1B3D34;
+    --accent-danger:#F2495C;
+    --mono:'IBM Plex Mono', ui-monospace, monospace;
+    --sans:'Inter', -apple-system, sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(167,139,250,0.06), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(52,216,174,0.06), transparent 40%),
+      var(--bg-void);
+    color:var(--text-primary);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding:28px 20px 60px;
+  }
+  .wrap{max-width:1200px;margin:0 auto;}
+
+  /* ===== Header ===== */
+  .hub-header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    flex-wrap:wrap;gap:16px;
+    padding-bottom:20px;margin-bottom:24px;
+    border-bottom:1px solid var(--border-hair);
+  }
+  .hub-title-row{display:flex;align-items:center;gap:10px;}
+  .live-dot{
+    width:8px;height:8px;border-radius:50%;background:var(--accent-invoices);
+    box-shadow:0 0 0 0 rgba(52,216,174,0.6);
+    animation:pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot{
+    0%{box-shadow:0 0 0 0 rgba(52,216,174,0.5);}
+    70%{box-shadow:0 0 0 7px rgba(52,216,174,0);}
+    100%{box-shadow:0 0 0 0 rgba(52,216,174,0);}
+  }
+  .eyebrow{
+    font-family:var(--mono);font-size:11px;letter-spacing:0.14em;
+    text-transform:uppercase;color:var(--text-muted);
+  }
+  h1{
+    font-family:var(--mono);font-size:22px;font-weight:600;
+    letter-spacing:-0.01em;margin-top:4px;
+  }
+  .hub-meta{
+    font-family:var(--mono);font-size:11px;color:var(--text-faint);
+    text-align:right;
+  }
+  .hub-meta span{color:var(--text-muted);}
+
+  .controls{
+    display:flex;gap:10px;align-items:center;margin-bottom:28px;
+    flex-wrap:wrap;
+  }
+  .controls input[type=text]{
+    background:var(--bg-surface);border:1px solid var(--border-hair);
+    color:var(--text-primary);font-family:var(--mono);font-size:12px;
+    padding:8px 10px;border-radius:6px;width:280px;
+  }
+  .controls input[type=text]::placeholder{color:var(--text-faint);}
+  .toggle-btn{
+    background:var(--bg-surface);border:1px solid var(--border-hair);
+    color:var(--text-muted);font-family:var(--mono);font-size:11px;
+    padding:8px 12px;border-radius:6px;cursor:pointer;
+    letter-spacing:0.04em;
+  }
+  .toggle-btn.active{
+    background:var(--bg-raised);color:var(--text-primary);
+    border-color:var(--accent-invoices);
+  }
+  .sync-btn{
+    background:var(--accent-invoices);color:#06231C;border:none;
+    font-family:var(--mono);font-size:11px;font-weight:600;
+    padding:8px 14px;border-radius:6px;cursor:pointer;letter-spacing:0.04em;
+  }
+  .sync-btn:hover{opacity:0.9;}
+
+  /* ===== Module lanes ===== */
+  .lanes{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+    margin-bottom:24px;
+  }
+  @media(max-width:900px){.lanes{grid-template-columns:1fr;}}
+
+  .lane{
+    background:var(--bg-surface);border:1px solid var(--border-hair);
+    border-top:2px solid var(--lane-color);
+    border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:16px;
+  }
+  .lane[data-mod="support"]{--lane-color:var(--accent-support);}
+  .lane[data-mod="leads"]{--lane-color:var(--accent-leads);}
+  .lane[data-mod="invoices"]{--lane-color:var(--accent-invoices);}
+
+  .lane-head{display:flex;justify-content:space-between;align-items:flex-start;}
+  .lane-name{
+    font-family:var(--mono);font-size:12px;text-transform:uppercase;
+    letter-spacing:0.08em;color:var(--lane-color);font-weight:600;
+  }
+  .lane-sub{font-size:11px;color:var(--text-faint);margin-top:3px;}
+  .lane-total{font-family:var(--mono);font-size:28px;font-weight:600;}
+  .lane-total-label{font-size:10px;color:var(--text-faint);text-align:right;margin-top:-2px;}
+
+  /* pipeline signature element */
+  .pipeline{display:flex;align-items:center;gap:0;padding:6px 0 2px;}
+  .pipe-node{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--bg-raised);border:1.5px solid var(--border-hair);
+    flex-shrink:0;position:relative;
+  }
+  .pipe-node.on{
+    background:var(--lane-color);border-color:var(--lane-color);
+    box-shadow:0 0 8px var(--lane-color);
+  }
+  .pipe-line{flex:1;height:1.5px;background:var(--border-hair);}
+  .pipe-line.on{background:var(--lane-color);opacity:0.5;}
+  .pipe-labels{
+    display:flex;justify-content:space-between;
+    font-family:var(--mono);font-size:8.5px;color:var(--text-faint);
+    text-transform:uppercase;letter-spacing:0.03em;margin-top:6px;
+  }
+
+  .divider{height:1px;background:var(--border-hair);}
+
+  .breakdown-title{
+    font-family:var(--mono);font-size:10px;color:var(--text-faint);
+    text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;
+  }
+  .bd-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px;}
+  .bd-swatch{width:7px;height:7px;border-radius:2px;flex-shrink:0;}
+  .bd-label{flex:1;color:var(--text-muted);}
+  .bd-count{font-family:var(--mono);font-size:11px;color:var(--text-primary);}
+  .bd-bar-bg{
+    height:4px;background:var(--bg-raised);border-radius:2px;overflow:hidden;
+    margin-top:8px;
+  }
+  .bd-bar-fill{height:100%;border-radius:2px;}
+
+  .recent-title{
+    font-family:var(--mono);font-size:10px;color:var(--text-faint);
+    text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;
+  }
+  .recent-item{
+    padding:9px 10px;background:var(--bg-raised);border-radius:7px;
+    margin-bottom:6px;font-size:12px;
+  }
+  .recent-item:last-child{margin-bottom:0;}
+  .recent-top{display:flex;justify-content:space-between;gap:8px;}
+  .recent-name{color:var(--text-primary);font-weight:500;}
+  .recent-tag{
+    font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:4px;
+    text-transform:uppercase;letter-spacing:0.03em;white-space:nowrap;height:fit-content;
+  }
+  .recent-detail{color:var(--text-faint);font-size:10.5px;margin-top:3px;}
+  .empty-state{
+    color:var(--text-faint);font-size:11.5px;text-align:center;
+    padding:18px 0;font-family:var(--mono);
+  }
+
+  /* tag color variants */
+  .tag-red{background:rgba(242,73,92,0.15);color:var(--accent-danger);}
+  .tag-amber{background:var(--accent-support-dim);color:var(--accent-support);}
+  .tag-violet{background:var(--accent-leads-dim);color:var(--accent-leads);}
+  .tag-teal{background:var(--accent-invoices-dim);color:var(--accent-invoices);}
+  .tag-muted{background:var(--bg-surface);color:var(--text-muted);border:1px solid var(--border-hair);}
+
+  /* ===== Footer strip ===== */
+  .footer-strip{
+    display:flex;justify-content:space-between;align-items:center;
+    flex-wrap:wrap;gap:12px;
+    padding-top:18px;margin-top:8px;border-top:1px solid var(--border-hair);
+  }
+  .stack-chips{display:flex;gap:6px;flex-wrap:wrap;}
+  .chip{
+    font-family:var(--mono);font-size:10px;color:var(--text-faint);
+    border:1px solid var(--border-hair);padding:4px 9px;border-radius:20px;
+  }
+  .footer-note{font-family:var(--mono);font-size:10px;color:var(--text-faint);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hub-header">
+    <div>
+      <div class="hub-title-row">
+        <span class="live-dot"></span>
+        <span class="eyebrow">Enterprise Operations Hub</span>
+      </div>
+      <h1>Automated Pipeline Monitor</h1>
+    </div>
+    <div class="hub-meta">
+      <div>Backend <span id="apiStatusText">DEMO MODE</span></div>
+      <div>Last synced <span id="lastSynced">—</span></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="apiBase" placeholder="http://localhost:5000  (backend base URL)" value="http://localhost:5000" />
+    <button class="toggle-btn active" id="demoToggle">● DEMO DATA</button>
+    <button class="sync-btn" id="syncBtn">Sync now</button>
+  </div>
+
+  <div class="lanes" id="lanes"></div>
+
+  <div class="footer-strip">
+    <div class="stack-chips">
+      <span class="chip">n8n</span>
+      <span class="chip">Node.js</span>
+      <span class="chip">Express</span>
+      <span class="chip">MongoDB</span>
+      <span class="chip">OpenAI API</span>
+      <span class="chip">Webhooks</span>
+    </div>
+    <div class="footer-note">Pulls /api/{tickets|leads|invoices}/stats/summary every 30s</div>
+  </div>
+
+</div>
+
+<script>
+const MODULES = [
+  {
+    key: "support", name: "Support Automation", color: "var(--accent-support)",
+    endpoint: "/api/tickets", itemLabel: "tickets",
+    pipeline: ["Webhook", "AI Triage", "Priority", "Reply/Alert"],
+  },
+  {
+    key: "leads", name: "Lead Qualification", color: "var(--accent-leads)",
+    endpoint: "/api/leads", itemLabel: "leads",
+    pipeline: ["Webhook", "AI Score", "Hot/Warm/Cold", "Route"],
+  },
+  {
+    key: "invoices", name: "Invoice Processing", color: "var(--accent-invoices)",
+    endpoint: "/api/invoices", itemLabel: "invoices",
+    pipeline: ["Webhook", "AI Review", "Anomaly Check", "Approve/Flag"],
+  },
+];
+
+// ---- Demo dataset (used when no live backend is reachable, e.g. for portfolio screenshots) ----
+const DEMO = {
+  support: {
+    total: 47,
+    byStatus: [{_id:"Open",count:14},{_id:"In Progress",count:9},{_id:"Resolved",count:21},{_id:"Escalated",count:3}],
+    byPriority: [{_id:"Critical",count:5},{_id:"High",count:11},{_id:"Medium",count:19},{_id:"Low",count:12}],
+    recent: [
+      {name:"Ali Khan", tag:"Critical", tagClass:"tag-red", detail:"Billing · Payment deducted twice"},
+      {name:"Sara Malik", tag:"High", tagClass:"tag-amber", detail:"Technical · Login OTP not received"},
+      {name:"Bilal Ahmed", tag:"Medium", tagClass:"tag-muted", detail:"General Inquiry · Refund timeline"},
+    ]
+  },
+  leads: {
+    total: 32,
+    byCategory: [{_id:"Hot",count:8},{_id:"Warm",count:14},{_id:"Cold",count:10}],
+    avgIntentScore: 54,
+    recent: [
+      {name:"TechVerse Solutions", tag:"Hot", tagClass:"tag-violet", detail:"Intent 88 · Budget $5,000 mentioned"},
+      {name:"Nimra Textiles", tag:"Warm", tagClass:"tag-muted", detail:"Intent 61 · No timeline yet"},
+      {name:"Quick Bites Co.", tag:"Cold", tagClass:"tag-muted", detail:"Intent 22 · General inquiry"},
+    ]
+  },
+  invoices: {
+    total: 58,
+    byRecommendation: [{_id:"Auto-approve",count:37},{_id:"Needs Review",count:17},{_id:"Reject",count:4}],
+    totalAmount: 128450,
+    anomalyCount: 6,
+    recent: [
+      {name:"CloudHost Pvt Ltd", tag:"Auto-approve", tagClass:"tag-teal", detail:"$450 · Server hosting + CDN"},
+      {name:"Vertex Supplies", tag:"Needs Review", tagClass:"tag-amber", detail:"$3,200 · First-time vendor, high amount"},
+      {name:"DupliCorp Traders", tag:"Reject", tagClass:"tag-red", detail:"$980 · Duplicate invoice #INV-0091"},
+    ]
+  }
+};
+
+let useDemo = true;
+
+function barColor(mod){ return `var(--accent-${mod})`; }
+
+function renderPipeline(mod, activeIndex){
+  const stages = MODULES.find(m=>m.key===mod).pipeline;
+  let nodes = "", labels = "";
+  stages.forEach((s,i)=>{
+    nodes += `<div class="pipe-node ${i<=activeIndex?'on':''}"></div>`;
+    if(i < stages.length-1) nodes += `<div class="pipe-line ${i<activeIndex?'on':''}"></div>`;
+    labels += `<span>${s}</span>`;
+  });
+  return `<div class="pipeline">${nodes}</div><div class="pipe-labels">${labels}</div>`;
+}
+
+function renderBreakdown(rows, colorMap, total){
+  return rows.map(r=>{
+    const pct = total ? Math.round((r.count/total)*100) : 0;
+    const color = colorMap[r._id] || "var(--text-faint)";
+    return `
+      <div class="bd-row">
+        <span class="bd-swatch" style="background:${color}"></span>
+        <span class="bd-label">${r._id}</span>
+        <span class="bd-count">${r.count}</span>
+      </div>
+      <div class="bd-bar-bg"><div class="bd-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+    `;
+  }).join("");
+}
+
+function renderRecent(items){
+  if(!items || items.length===0){
+    return `<div class="empty-state">No records yet — waiting for first webhook trigger</div>`;
+  }
+  return items.slice(0,3).map(it=>`
+    <div class="recent-item">
+      <div class="recent-top">
+        <span class="recent-name">${it.name}</span>
+        <span class="recent-tag ${it.tagClass}">${it.tag}</span>
+      </div>
+      <div class="recent-detail">${it.detail}</div>
+    </div>
+  `).join("");
+}
+
+function renderSupportLane(d){
+  const colorMap = {"Critical":"var(--accent-danger)","High":"var(--accent-support)","Medium":"var(--text-muted)","Low":"var(--text-faint)"};
+  return `
+    <div class="lane-head">
+      <div>
+        <div class="lane-name">Support Automation</div>
+        <div class="lane-sub">Ticket triage &amp; auto-reply</div>
+      </div>
+      <div>
+        <div class="lane-total">${d.total}</div>
+        <div class="lane-total-label">total tickets</div>
+      </div>
+    </div>
+    ${renderPipeline("support", 3)}
+    <div class="divider"></div>
+    <div>
+      <div class="breakdown-title">By Priority</div>
+      ${renderBreakdown(d.byPriority, colorMap, d.total)}
+    </div>
+    <div class="divider"></div>
+    <div>
+      <div class="recent-title">Recent Tickets</div>
+      ${renderRecent(d.recent)}
+    </div>
+  `;
+}
+
+function renderLeadsLane(d){
+  const colorMap = {"Hot":"var(--accent-leads)","Warm":"#8B7BC7","Cold":"var(--text-faint)"};
+  return `
+    <div class="lane-head">
+      <div>
+        <div class="lane-name">Lead Qualification</div>
+        <div class="lane-sub">AI scoring &amp; mini-CRM</div>
+      </div>
+      <div>
+        <div class="lane-total">${d.total}</div>
+        <div class="lane-total-label">total leads</div>
+      </div>
+    </div>
+    ${renderPipeline("leads", 3)}
+    <div class="divider"></div>
+    <div>
+      <div class="breakdown-title">By Category · avg intent ${d.avgIntentScore}/100</div>
+      ${renderBreakdown(d.byCategory, colorMap, d.total)}
+    </div>
+    <div class="divider"></div>
+    <div>
+      <div class="recent-title">Recent Leads</div>
+      ${renderRecent(d.recent)}
+    </div>
+  `;
+}
+
+function renderInvoicesLane(d){
+  const colorMap = {"Auto-approve":"var(--accent-invoices)","Needs Review":"var(--accent-support)","Reject":"var(--accent-danger)"};
+  return `
+    <div class="lane-head">
+      <div>
+        <div class="lane-name">Invoice Processing</div>
+        <div class="lane-sub">Validation &amp; anomaly check</div>
+      </div>
+      <div>
+        <div class="lane-total">${d.total}</div>
+        <div class="lane-total-label">total invoices</div>
+      </div>
+    </div>
+    ${renderPipeline("invoices", 3)}
+    <div class="divider"></div>
+    <div>
+      <div class="breakdown-title">By Recommendation · $${d.totalAmount.toLocaleString()} tracked · ${d.anomalyCount} flagged</div>
+      ${renderBreakdown(d.byRecommendation, colorMap, d.total)}
+    </div>
+    <div class="divider"></div>
+    <div>
+      <div class="recent-title">Recent Invoices</div>
+      ${renderRecent(d.recent)}
+    </div>
+  `;
+}
+
+function renderAll(data){
+  const lanes = document.getElementById("lanes");
+  lanes.innerHTML = `
+    <div class="lane" data-mod="support">${renderSupportLane(data.support)}</div>
+    <div class="lane" data-mod="leads">${renderLeadsLane(data.leads)}</div>
+    <div class="lane" data-mod="invoices">${renderInvoicesLane(data.invoices)}</div>
+  `;
+  document.getElementById("lastSynced").textContent = new Date().toLocaleTimeString();
+}
+
+function toRecentFormat(items, kind){
+  if(kind === "tickets"){
+    const colorMap = {"Critical":"tag-red","High":"tag-amber","Medium":"tag-muted","Low":"tag-muted"};
+    return items.map(t=>({name:t.customerName, tag:t.priority, tagClass:colorMap[t.priority]||"tag-muted", detail:`${t.category} · ${(t.originalMessage||"").slice(0,42)}`}));
+  }
+  if(kind === "leads"){
+    const colorMap = {"Hot":"tag-violet","Warm":"tag-muted","Cold":"tag-muted"};
+    return items.map(l=>({name:l.company||l.name, tag:l.leadCategory, tagClass:colorMap[l.leadCategory]||"tag-muted", detail:`Intent ${l.buyingIntentScore} · ${(l.aiSummary||"").slice(0,42)}`}));
+  }
+  const colorMap = {"Auto-approve":"tag-teal","Needs Review":"tag-amber","Reject":"tag-red"};
+  return items.map(i=>({name:i.vendorName, tag:i.approvalRecommendation, tagClass:colorMap[i.approvalRecommendation]||"tag-muted", detail:`$${i.amount} · ${(i.aiSummary||"").slice(0,42)}`}));
+}
+
+async function fetchLive(){
+  const base = document.getElementById("apiBase").value.replace(/\/$/,"");
+  const out = {};
+  try{
+    for(const mod of MODULES){
+      const [statsRes, listRes] = await Promise.all([
+        fetch(`${base}${mod.endpoint}/stats/summary`).then(r=>r.json()),
+        fetch(`${base}${mod.endpoint}`).then(r=>r.json()),
+      ]);
+      const recentRaw = (listRes[mod.itemLabel] || []).slice(0,3);
+      out[mod.key] = { ...statsRes, recent: toRecentFormat(recentRaw, mod.itemLabel) };
+    }
+    document.getElementById("apiStatusText").textContent = "LIVE";
+    renderAll(out);
+  }catch(err){
+    document.getElementById("apiStatusText").textContent = "UNREACHABLE — showing demo data";
+    renderAll(DEMO);
+  }
+}
+
+document.getElementById("demoToggle").addEventListener("click", ()=>{
+  useDemo = !useDemo;
+  const btn = document.getElementById("demoToggle");
+  btn.textContent = useDemo ? "● DEMO DATA" : "○ DEMO DATA";
+  btn.classList.toggle("active", useDemo);
+  if(useDemo){
+    document.getElementById("apiStatusText").textContent = "DEMO MODE";
+    renderAll(DEMO);
+  } else {
+    fetchLive();
+  }
+});
+
+document.getElementById("syncBtn").addEventListener("click", ()=>{
+  if(useDemo){ renderAll(DEMO); } else { fetchLive(); }
+});
+
+// initial render
+renderAll(DEMO);
+setInterval(()=>{ if(!useDemo) fetchLive(); }, 30000);
+</script>
+</body>
+</html>

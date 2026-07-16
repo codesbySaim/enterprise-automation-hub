@@ -1,0 +1,26 @@
+version: "3.8"
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      # Same secret token jo backend ke .env mein N8N_SECRET_TOKEN hai - dono match hone chahiye
+      - N8N_SECRET_TOKEN=my_super_secret_123
+      - GENERIC_TIMEZONE=Asia/Karachi
+      - TZ=Asia/Karachi
+      # Local/testing ke liye secure cookie band - production mein isko remove kar dena
+      - N8N_SECURE_COOKIE=false
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+    volumes:
+      # Workflows, credentials aur history yahan persist hote hain (container restart hone pe data delete nahi hoga)
+      - n8n_data:/home/node/.n8n
+    extra_hosts:
+      # Linux pe container ke andar se host machine (jahan Node.js backend chal raha hai) tak pahunchne ke liye
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  n8n_data:
